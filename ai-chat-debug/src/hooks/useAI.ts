@@ -1,0 +1,187 @@
+import { useState, useCallback, useRef } from 'react';
+import { AIService } from '../services/aiService';
+import { AudioService } from '../services/audioService';
+import { Message, AppConfig } from '../types';
+
+export const useAI = (config: AppConfig) => {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  
+  const aiServiceRef = useRef(new AIService(config.textAI));
+  const audioServiceRef = useRef(new AudioService(config.audioAI));
+
+  // 更新服务配置
+  const updateServices = useCallback((newConfig: AppConfig) => {
+    aiServiceRef.current.updateConfig(newConfig.textAI);
+    audioServiceRef.current.updateConfig(newConfig.audioAI);
+  }, []);
+
+  // 添加消息
+  const addMessage = useCallback((message: Omit<Message, 'id' | 'timestamp'>) => {
+    const timestamp = Date.now();
+    const newMessage: Message = {
+      ...message,
+      id: `${timestamp}-${Math.random().toString(36).substring(2, 11)}`,
+      timestamp,
+    };
+    setMessages(prev => [...prev, newMessage]);
+    return newMessage;
+  }, []);
+
+  // 更新消息
+  const updateMessage = useCallback((id: string, updates: Partial<Message>) => {
+    setMessages(prev => prev.map(msg => 
+      msg.id === id ? { ...msg, ...updates } : msg
+    ));
+  }, []);
+
+  // 发送消息
+  const sendMessage = useCallback(async (content: string) => {
+    if (!content.trim() || isLoading) return;
+
+    setError(null);
+    setIsLoading(true);
+
+    // 添加用户消息
+    const userMessage = addMessage({
+      role: 'user',
+      content: content.trim(),
+    });
+
+    // 添加系统消息（如果存在且消息列表为空）
+    const messagesToSend: Message[] = [];
+    if (config.systemPrompt && messages.length === 0) {
+      messagesToSend.push({
+        id: 'system',
+        role: 'system',
+        content: config.systemPrompt,
+        timestamp: Date.now(),
+      });
+    }
+    messagesToSend.push(...messages, userMessage);
+
+    try {
+      // 添加加载中的AI消息
+      const aiMessage = addMessage({
+        role: 'assistant',
+        content: '',
+        isLoading: true,
+      });
+
+      // 使用流式响应
+      let responseContent = '';
+      const streamGenerator = aiServiceRef.current.sendMessageStream(messagesToSend);
+      
+      // 使用Promise来处理音频生成，避免在循环中定义函数
+      const generateAudioWhenReady = (finalContent: string, messageId: string) => {
+        return audioServiceRef.current.generateAudio(finalContent)
+          .then(audioResponse => {
+            updateMessage(messageId, {
+              audioUrl: audioResponse.audioUrl,
+            });
+          })
+          .catch(audioError => {
+            console.warn('音频生成失败:', audioError);
+            const errorMessage = audioError instanceof Error ? audioError.message : '音频生成失败';
+            updateMessage(messageId, {
+              audioError: errorMessage,
+            });
+            
+            setTimeout(() => {
+              updateMessage(messageId, {
+                audioError: undefined,
+              });
+            }, 5000);
+          });
+      };
+
+      // 流式处理文本响应
+      for await (const chunk of streamGenerator) {
+        responseContent += chunk;
+        updateMessage(aiMessage.id, {
+          content: responseContent,
+          isLoading: true,
+        });
+      }
+
+      // 完成AI响应
+      updateMessage(aiMessage.id, {
+        content: responseContent,
+        isLoading: false,
+      });
+
+      // 文本完成后立即开始音频生成（并行处理）
+      if (responseContent.trim()) {
+        generateAudioWhenReady(responseContent, aiMessage.id);
+      }
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : '发送消息失败';
+      setError(errorMessage);
+      
+      // 移除加载中的消息
+      setMessages(prev => prev.filter(msg => !msg.isLoading));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [config, messages, isLoading, addMessage, updateMessage]);
+
+  // 清除会话
+  const clearMessages = useCallback(() => {
+    // 释放音频URL资源
+    messages.forEach(msg => {
+      if (msg.audioUrl) {
+        audioServiceRef.current.releaseAudioUrl(msg.audioUrl);
+      }
+    });
+    
+    setMessages([]);
+    setError(null);
+  }, [messages]);
+
+  // 重新生成音频
+  const regenerateAudio = useCallback(async (messageId: string) => {
+    const message = messages.find(msg => msg.id === messageId);
+    if (!message || !message.content) return;
+
+    // 设置正在生成音频的状态
+    updateMessage(messageId, {
+      isGeneratingAudio: true,
+    });
+
+    try {
+      const audioResponse = await audioServiceRef.current.generateAudio(message.content);
+      updateMessage(messageId, {
+        audioUrl: audioResponse.audioUrl,
+        isGeneratingAudio: false,
+      });
+    } catch (error) {
+      console.error('重新生成音频失败:', error);
+      
+      // 显示错误信息给用户
+      const errorMessage = error instanceof Error ? error.message : '音频生成失败';
+      updateMessage(messageId, {
+        audioError: errorMessage,
+        isGeneratingAudio: false,
+      });
+      
+      // 3秒后清除错误信息
+      setTimeout(() => {
+        updateMessage(messageId, {
+          audioError: undefined,
+        });
+      }, 3000);
+    }
+  }, [messages, updateMessage]);
+
+  return {
+    messages,
+    isLoading,
+    error,
+    sendMessage,
+    clearMessages,
+    updateServices,
+    regenerateAudio,
+  };
+};

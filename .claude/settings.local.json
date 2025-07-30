@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx create-react-app:*)",
+      "Bash(npm install:*)",
+      "Bash(npx tailwindcss init:*)",
+      "Bash(npm uninstall:*)",
+      "Bash(./node_modules/.bin/tailwindcss:*)",
+      "Bash(npm start)",
+      "Bash(npm audit fix:*)"
+    ],
+    "deny": []
+  }
+}
