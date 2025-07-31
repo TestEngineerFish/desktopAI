@@ -11,7 +11,7 @@ const DEFAULT_CONFIG: AppConfig = {
   },
   audioAI: {
     key: '5bntNcklzsdxovjcdKLF8qD4vnh8FZZR0xtQYpeBcNPs3IvAsmqonm0JwC2QKApGA',
-    baseUrl: 'https://api.stepfun.com/v1',
+    baseUrl: 'https://api.stepfun.com/v1/audio/speech',
     model: 'step-tts-mini',
     voice: 'yuanqishaonv',
     speed: 1.0,
