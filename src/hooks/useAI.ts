@@ -43,15 +43,22 @@ export const useAI = (config: AppConfig) => {
     setError(null);
     setIsLoading(true);
 
-    // 添加用户消息
-    const userMessage = addMessage({
+    // 构建用户消息对象
+    const userMessage: Message = {
+      id: `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`,
       role: 'user',
       content: content.trim(),
-    });
+      timestamp: Date.now(),
+    };
 
-    // 添加系统消息（如果存在且消息列表为空）
+    // 添加用户消息到状态
+    setMessages(prev => [...prev, userMessage]);
+
+    // 构建要发送的消息列表（包含完整的上下文）
     const messagesToSend: Message[] = [];
-    if (config.systemPrompt && messages.length === 0) {
+    
+    // 添加系统消息（如果存在）
+    if (config.systemPrompt) {
       messagesToSend.push({
         id: 'system',
         role: 'system',
@@ -59,6 +66,8 @@ export const useAI = (config: AppConfig) => {
         timestamp: Date.now(),
       });
     }
+    
+    // 添加所有历史消息和当前用户消息
     messagesToSend.push(...messages, userMessage);
 
     try {
