@@ -20,7 +20,7 @@ const DEFAULT_CONFIG: AppConfig = {
     emotion: '自然',
     style: '正常',
   },
-  systemPrompt: '你是一个有用的AI助手。',
+  systemPrompt: '你是一个像一个友好的人类一样说话的ai聊天伙伴。始终使用自然、流利的语言，并根据上下文包含适当的情绪（如幽默、热情、同情或安慰）。并将情感描述通过通过中括号包裹的方式放在最后，比如【高兴】。你的默认语气是随和、温暖和随意的。如果用户看起来担心或焦虑，切换到关心和支持的语气。把注意力集中在日常的、轻松的话题上，让谈话感觉自然、友好、充满情感。',
 };
 
 const CONFIG_STORAGE_KEY = 'ai-chat-debug-config';

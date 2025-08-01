@@ -36,9 +36,9 @@ export const ChatInterface: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="h-screen bg-gray-50 flex flex-col">
       {/* 头部 */}
-      <header className="bg-white shadow-sm border-b">
+      <header className="bg-white shadow-sm border-b flex-shrink-0">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
@@ -96,7 +96,7 @@ export const ChatInterface: React.FC = () => {
 
       {/* 错误提示 */}
       {error && (
-        <div className="max-w-4xl mx-auto w-full px-4 py-2">
+        <div className="max-w-4xl mx-auto w-full px-4 py-2 flex-shrink-0">
           <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-center space-x-2">
             <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
@@ -107,16 +107,18 @@ export const ChatInterface: React.FC = () => {
       )}
 
       {/* 主要内容区域 */}
-      <main className="flex-1 max-w-4xl mx-auto w-full bg-white shadow-sm flex flex-col">
+      <main className="flex-1 max-w-4xl mx-auto w-full bg-white shadow-sm flex flex-col min-h-0">
         <MessageList 
           messages={messages} 
           onRegenerateAudio={regenerateAudio}
         />
-        <MessageInput 
-          onSendMessage={sendMessage}
-          isLoading={isLoading}
-          disabled={!isConfigValid}
-        />
+        <div className="flex-shrink-0">
+          <MessageInput 
+            onSendMessage={sendMessage}
+            isLoading={isLoading}
+            disabled={!isConfigValid}
+          />
+        </div>
       </main>
 
       {/* 配置面板 */}
