@@ -6,11 +6,15 @@ import { AudioPlayer } from './AudioPlayer';
 interface MessageItemProps {
   message: Message;
   onRegenerateAudio?: () => void;
+  onAudioData?: (volume: number, frequency: number) => void;
+  onAudioPlayStateChange?: (audioUrl: string, isPlaying: boolean) => void;
 }
 
 export const MessageItem: React.FC<MessageItemProps> = ({
   message,
   onRegenerateAudio,
+  onAudioData,
+  onAudioPlayStateChange,
 }) => {
   const isUser = message.role === 'user';
   const isSystem = message.role === 'system';
@@ -68,7 +72,16 @@ export const MessageItem: React.FC<MessageItemProps> = ({
         {/* 音频播放器 */}
         {!isUser && message.audioUrl && !message.isLoading && (
           <div className="mt-3">
-            <AudioPlayer audioUrl={message.audioUrl} autoPlay />
+            <AudioPlayer 
+              audioUrl={message.audioUrl} 
+              autoPlay 
+              onAudioData={onAudioData}
+              onPlayStateChange={(isPlaying) => {
+                if (onAudioPlayStateChange) {
+                  onAudioPlayStateChange(message.audioUrl!, isPlaying);
+                }
+              }}
+            />
           </div>
         )}
 

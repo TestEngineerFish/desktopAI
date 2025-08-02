@@ -1,20 +1,26 @@
 import React, { useRef, useEffect, useState } from 'react';
+import { useAudioAnalyzer } from '../hooks/useAudioAnalyzer';
 
 interface AudioPlayerProps {
   audioUrl: string;
   autoPlay?: boolean;
   onPlayStateChange?: (isPlaying: boolean) => void;
+  onAudioData?: (volume: number, frequency: number) => void;
 }
 
 export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   audioUrl,
   autoPlay = false,
   onPlayStateChange,
+  onAudioData,
 }) => {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
+  
+  // 使用音频分析器
+  const audioData = useAudioAnalyzer(audioRef.current);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -49,10 +55,6 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     audio.addEventListener('pause', handlePause);
     audio.addEventListener('ended', handleEnded);
 
-    if (autoPlay) {
-      audio.play().catch(console.error);
-    }
-
     return () => {
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
       audio.removeEventListener('timeupdate', handleTimeUpdate);
@@ -60,7 +62,35 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       audio.removeEventListener('pause', handlePause);
       audio.removeEventListener('ended', handleEnded);
     };
-  }, [audioUrl, autoPlay, onPlayStateChange]);
+  }, [audioUrl, onPlayStateChange]);
+
+  // 单独处理autoPlay逻辑，避免重复触发
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !autoPlay) return;
+    
+    // 确保音频已加载
+    if (audio.readyState >= 2) {
+      audio.play().catch(console.error);
+    } else {
+      const handleCanPlay = () => {
+        audio.play().catch(console.error);
+        audio.removeEventListener('canplay', handleCanPlay);
+      };
+      audio.addEventListener('canplay', handleCanPlay);
+      
+      return () => {
+        audio.removeEventListener('canplay', handleCanPlay);
+      };
+    }
+  }, [audioUrl, autoPlay]);
+
+  // 传递音频数据给父组件
+  useEffect(() => {
+    if (onAudioData) {
+      onAudioData(audioData.volume, audioData.frequency);
+    }
+  }, [audioData.volume, audioData.frequency, onAudioData]);
 
   const togglePlay = () => {
     const audio = audioRef.current;

@@ -1,15 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useConfig } from '../hooks/useConfig';
 import { useAI } from '../hooks/useAI';
 import { ConfigPanel } from './ConfigPanel';
 import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
-import Live2DWidget from './Live2DWidget';
+import Live2DController, { Live2DControllerRef } from './Live2DController';
 
 export const ChatInterface: React.FC = () => {
   const { config, isLoading: configLoading, saveConfig } = useConfig();
   const { messages, isLoading, error, sendMessage, clearMessages, updateServices, regenerateAudio } = useAI(config);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
+  
+  // Live2D 控制器引用
+  const live2dRef = useRef<Live2DControllerRef>(null);
+  const [audioVolume, setAudioVolume] = useState(0);
+  const [currentPlayingAudio, setCurrentPlayingAudio] = useState<string | null>(null);
 
   // 当配置更新时，更新AI服务
   useEffect(() => {
@@ -23,6 +28,29 @@ export const ChatInterface: React.FC = () => {
 
   const handleSaveConfig = (newConfig: typeof config) => {
     saveConfig(newConfig);
+  };
+
+  // 处理音频数据更新
+  const handleAudioData = (volume: number, frequency: number) => {
+    setAudioVolume(volume);
+    if (live2dRef.current) {
+      live2dRef.current.setLipSync(volume);
+    }
+  };
+
+  // 处理音频播放状态变化
+  const handleAudioPlayStateChange = (audioUrl: string, isPlaying: boolean) => {
+    setCurrentPlayingAudio(isPlaying ? audioUrl : null);
+    
+    if (live2dRef.current) {
+      if (isPlaying) {
+        // 开始播放时设置表情为说话状态
+        live2dRef.current.setExpression('happy');
+      } else {
+        // 停止播放时恢复默认表情
+        live2dRef.current.setExpression('normal');
+      }
+    }
   };
 
   if (configLoading) {
@@ -112,6 +140,8 @@ export const ChatInterface: React.FC = () => {
         <MessageList 
           messages={messages} 
           onRegenerateAudio={regenerateAudio}
+          onAudioData={handleAudioData}
+          onAudioPlayStateChange={handleAudioPlayStateChange}
         />
       </main>
 
@@ -132,10 +162,12 @@ export const ChatInterface: React.FC = () => {
         onClose={() => setIsConfigOpen(false)}
       />
 
-      {/* Live2D Widget */}
-      <div className="fixed bottom-0 right-0 z-50">
-        <Live2DWidget />
-      </div>
+      {/* Live2D Controller */}
+      <Live2DController
+        ref={live2dRef}
+        volume={audioVolume}
+        isPlaying={!!currentPlayingAudio}
+      />
     </div>
   );
 };

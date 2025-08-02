@@ -15,7 +15,7 @@ export class AIService {
   async sendMessage(messages: Message[]): Promise<AIResponse> {
     try {
       const response = await axios.post(
-        `${this.config.baseUrl}/chat/completions`,
+        `${this.config.baseUrl}`,
         {
           model: this.config.model,
           messages: messages.map(msg => ({
@@ -61,7 +61,7 @@ export class AIService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 60000); // 60秒超时
 
-      const response = await fetch(`${this.config.baseUrl}/chat/completions`, {
+      const response = await fetch(`${this.config.baseUrl}`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${this.config.key}`,
