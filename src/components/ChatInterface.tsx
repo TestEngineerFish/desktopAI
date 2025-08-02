@@ -4,6 +4,7 @@ import { useAI } from '../hooks/useAI';
 import { ConfigPanel } from './ConfigPanel';
 import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
+import Live2DWidget from './Live2DWidget';
 
 export const ChatInterface: React.FC = () => {
   const { config, isLoading: configLoading, saveConfig } = useConfig();
@@ -130,6 +131,11 @@ export const ChatInterface: React.FC = () => {
         isOpen={isConfigOpen}
         onClose={() => setIsConfigOpen(false)}
       />
+
+      {/* Live2D Widget */}
+      <div className="fixed bottom-0 right-0 z-50">
+        <Live2DWidget />
+      </div>
     </div>
   );
 };
