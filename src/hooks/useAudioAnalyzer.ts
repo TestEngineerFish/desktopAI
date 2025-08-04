@@ -6,6 +6,14 @@ interface AudioAnalyzerData {
   isAnalyzing: boolean;
 }
 
+// 全局管理AudioContext和MediaElementSource，避免重复创建
+const globalAudioContexts = new Map<HTMLAudioElement, {
+  context: AudioContext;
+  source: MediaElementAudioSourceNode;
+  analyzer: AnalyserNode;
+  dataArray: Uint8Array;
+}>();
+
 export const useAudioAnalyzer = (audioElement: HTMLAudioElement | null) => {
   const [audioData, setAudioData] = useState<AudioAnalyzerData>({
     volume: 0,
@@ -13,41 +21,50 @@ export const useAudioAnalyzer = (audioElement: HTMLAudioElement | null) => {
     isAnalyzing: false,
   });
   
-  const analyzerRef = useRef<AnalyserNode | null>(null);
-  const contextRef = useRef<AudioContext | null>(null);
-  const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
   const animationRef = useRef<number | null>(null);
-  const dataArrayRef = useRef<Uint8Array | null>(null);
+  const isAnalyzingRef = useRef(false);
 
   const startAnalyzingRef = useRef<(() => void) | null>(null);
   const stopAnalyzingRef = useRef<(() => void) | null>(null);
 
   startAnalyzingRef.current = () => {
-    if (!audioElement || analyzerRef.current || contextRef.current) return;
+    if (!audioElement || isAnalyzingRef.current) return;
 
     try {
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const analyzer = audioContext.createAnalyser();
-      const source = audioContext.createMediaElementSource(audioElement);
+      let audioSetup = globalAudioContexts.get(audioElement);
       
-      analyzer.fftSize = 256;
-      analyzer.smoothingTimeConstant = 0.8;
+      // 如果这个音频元素还没有设置AudioContext，创建一个
+      if (!audioSetup) {
+        const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+        const analyzer = audioContext.createAnalyser();
+        const source = audioContext.createMediaElementSource(audioElement);
+        
+        analyzer.fftSize = 256;
+        analyzer.smoothingTimeConstant = 0.8;
+        
+        source.connect(analyzer);
+        analyzer.connect(audioContext.destination);
+        
+        const bufferLength = analyzer.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+        
+        audioSetup = {
+          context: audioContext,
+          source,
+          analyzer,
+          dataArray
+        };
+        
+        globalAudioContexts.set(audioElement, audioSetup);
+        console.log('Created new AudioContext setup for audio element');
+      }
       
-      source.connect(analyzer);
-      analyzer.connect(audioContext.destination);
-      
-      const bufferLength = analyzer.frequencyBinCount;
-      const dataArray = new Uint8Array(bufferLength);
-      
-      contextRef.current = audioContext;
-      analyzerRef.current = analyzer;
-      sourceRef.current = source;
-      dataArrayRef.current = dataArray;
-      
+      const { analyzer, dataArray, context } = audioSetup;
+      isAnalyzingRef.current = true;
       setAudioData(prev => ({ ...prev, isAnalyzing: true }));
       
       const analyze = () => {
-        if (!analyzer || !dataArray) return;
+        if (!isAnalyzingRef.current || !analyzer || !dataArray) return;
         
         analyzer.getByteFrequencyData(dataArray);
         
@@ -63,7 +80,7 @@ export const useAudioAnalyzer = (audioElement: HTMLAudioElement | null) => {
             maxIndex = i;
           }
         }
-        const frequency = (maxIndex / dataArray.length) * (audioContext.sampleRate / 2);
+        const frequency = (maxIndex / dataArray.length) * (context.sampleRate / 2);
         
         setAudioData(prev => ({
           ...prev,
@@ -71,51 +88,53 @@ export const useAudioAnalyzer = (audioElement: HTMLAudioElement | null) => {
           frequency,
         }));
         
-        animationRef.current = requestAnimationFrame(analyze);
+        // 添加调试信息，但限制频率
+        if (Math.random() < 0.02) { // 2%的概率输出调试信息
+          console.log('Audio analysis - Volume:', volume.toFixed(3), 'Frequency:', frequency.toFixed(1));
+        }
+        
+        if (isAnalyzingRef.current) {
+          animationRef.current = requestAnimationFrame(analyze);
+        }
       };
       
       analyze();
     } catch (error) {
       console.error('音频分析初始化失败:', error);
+      isAnalyzingRef.current = false;
     }
   };
 
   stopAnalyzingRef.current = () => {
+    isAnalyzingRef.current = false;
+    
     if (animationRef.current) {
       cancelAnimationFrame(animationRef.current);
       animationRef.current = null;
     }
     
-    if (contextRef.current) {
-      contextRef.current.close();
-      contextRef.current = null;
-    }
-    
-    analyzerRef.current = null;
-    sourceRef.current = null;
-    dataArrayRef.current = null;
-    
     setAudioData(prev => ({ ...prev, isAnalyzing: false, volume: 0, frequency: 0 }));
+    console.log('Stopped audio analysis');
   };
 
   useEffect(() => {
     if (!audioElement) {
-      // 清理状态
       stopAnalyzingRef.current?.();
       return;
     }
 
     const handlePlay = () => {
-      if (!analyzerRef.current) {
-        startAnalyzingRef.current?.();
-      }
+      console.log('Audio play event, starting analysis');
+      startAnalyzingRef.current?.();
     };
 
     const handlePause = () => {
+      console.log('Audio pause event, stopping analysis');
       stopAnalyzingRef.current?.();
     };
 
     const handleEnded = () => {
+      console.log('Audio ended event, stopping analysis');
       stopAnalyzingRef.current?.();
     };
 
@@ -128,6 +147,20 @@ export const useAudioAnalyzer = (audioElement: HTMLAudioElement | null) => {
       audioElement.removeEventListener('pause', handlePause);
       audioElement.removeEventListener('ended', handleEnded);
       stopAnalyzingRef.current?.();
+    };
+  }, [audioElement]);
+
+  // 清理全局AudioContext（当组件卸载时）
+  useEffect(() => {
+    return () => {
+      if (audioElement && globalAudioContexts.has(audioElement)) {
+        const setup = globalAudioContexts.get(audioElement);
+        if (setup) {
+          setup.context.close();
+          globalAudioContexts.delete(audioElement);
+          console.log('Cleaned up AudioContext for audio element');
+        }
+      }
     };
   }, [audioElement]);
 

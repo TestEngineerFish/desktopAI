@@ -34,44 +34,201 @@ const Live2DController = forwardRef<Live2DControllerRef, Live2DControllerProps>(
   // 暴露控制方法给父组件
   useImperativeHandle(ref, () => ({
     setLipSync: (vol: number) => {
-      if (live2dRef.current && live2dRef.current.setParameterValue) {
-        // Live2D 嘴巴开合参数，通常是 "ParamMouthOpenY"
-        const mouthValue = Math.min(vol * 2, 1); // 放大音量效果
-        live2dRef.current.setParameterValue('ParamMouthOpenY', mouthValue);
+      console.log('Live2D setLipSync called with volume:', vol);
+      
+      if (!live2dRef.current) {
+        console.warn('Live2D ref is null');
+        return;
+      }
+      
+      const instance = live2dRef.current;
+      const mouthValue = Math.min(vol * 2, 1);
+      
+      console.log('Attempting to set mouth parameter to:', mouthValue);
+      
+      // 尝试多种可能的API调用方式和参数名称
+      const apiAttempts = [
+        {
+          name: 'instance.setParameterValue(ParamMouthOpenY)',
+          call: () => instance.setParameterValue('ParamMouthOpenY', mouthValue)
+        },
+        {
+          name: 'instance.model.setParameterValue(ParamMouthOpenY)',
+          call: () => instance.model?.setParameterValue('ParamMouthOpenY', mouthValue)
+        },
+        {
+          name: 'instance.app.model.setParameterValue(ParamMouthOpenY)',
+          call: () => instance.app?.model?.setParameterValue('ParamMouthOpenY', mouthValue)
+        },
+        {
+          name: 'instance.setParamValue(ParamMouthOpenY)',
+          call: () => instance.setParamValue('ParamMouthOpenY', mouthValue)
+        },
+        {
+          name: 'instance.updateParam(ParamMouthOpenY)',
+          call: () => instance.updateParam('ParamMouthOpenY', mouthValue)
+        },
+        // 尝试其他可能的参数名称
+        {
+          name: 'instance.setParameterValue(PARAM_MOUTH_OPEN_Y)',
+          call: () => instance.setParameterValue('PARAM_MOUTH_OPEN_Y', mouthValue)
+        },
+        {
+          name: 'instance.setParameterValue(MouthOpen)',
+          call: () => instance.setParameterValue('MouthOpen', mouthValue)
+        }
+      ];
+      
+      let success = false;
+      
+      for (const attempt of apiAttempts) {
+        try {
+          attempt.call();
+          console.log(`✅ Success with ${attempt.name}`);
+          success = true;
+          break;
+        } catch (error) {
+          console.log(`❌ Failed with ${attempt.name}:`, error instanceof Error ? error.message : String(error));
+        }
+      }
+      
+      if (!success) {
+        console.warn('All API attempts failed for setLipSync');
       }
     },
     playMotion: (motionName: string) => {
-      if (live2dRef.current && live2dRef.current.startMotion) {
-        live2dRef.current.startMotion('base', motionName, 3);
+      console.log('Live2D playMotion called with:', motionName);
+      
+      if (!live2dRef.current) {
+        console.warn('Live2D ref is null');
+        return;
+      }
+      
+      const instance = live2dRef.current;
+      
+      // 尝试多种动作API调用方式，使用模型文件中的正确组名
+      const motionAttempts = [
+        {
+          name: 'instance.startMotion(Idle)',
+          call: () => instance.startMotion('Idle', 0, 3) // 使用模型中定义的组名
+        },
+        {
+          name: 'instance.startMotion(TapBody)',
+          call: () => instance.startMotion('TapBody', 0, 3)
+        },
+        {
+          name: 'instance.model.startMotion(Idle)',
+          call: () => instance.model?.startMotion('Idle', 0, 3)
+        },
+        {
+          name: 'instance.app.model.startMotion(Idle)',
+          call: () => instance.app?.model?.startMotion('Idle', 0, 3)
+        },
+        {
+          name: 'instance.playMotion',
+          call: () => instance.playMotion(motionName)
+        }
+      ];
+      
+      let success = false;
+      
+      for (const attempt of motionAttempts) {
+        try {
+          attempt.call();
+          console.log(`✅ Motion success with ${attempt.name}`);
+          success = true;
+          break;
+        } catch (error) {
+          console.log(`❌ Motion failed with ${attempt.name}:`, error instanceof Error ? error.message : String(error));
+        }
+      }
+      
+      if (!success) {
+        console.warn('All motion API attempts failed');
       }
     },
     setExpression: (expressionName: string) => {
-      if (live2dRef.current && live2dRef.current.setExpression) {
-        live2dRef.current.setExpression(expressionName);
+      console.log('Live2D setExpression called with:', expressionName);
+      
+      if (!live2dRef.current) {
+        console.warn('Live2D ref is null');
+        return;
+      }
+      
+      const instance = live2dRef.current;
+      
+      // 尝试多种表情API调用方式
+      const expressionAttempts = [
+        {
+          name: 'instance.setExpression',
+          call: () => instance.setExpression(expressionName)
+        },
+        {
+          name: 'instance.model.setExpression',
+          call: () => instance.model?.setExpression(expressionName)
+        },
+        {
+          name: 'instance.app.model.setExpression',
+          call: () => instance.app?.model?.setExpression(expressionName)
+        }
+      ];
+      
+      let success = false;
+      
+      for (const attempt of expressionAttempts) {
+        try {
+          attempt.call();
+          console.log(`✅ Expression success with ${attempt.name}`);
+          success = true;
+          break;
+        } catch (error) {
+          console.log(`❌ Expression failed with ${attempt.name}:`, error instanceof Error ? error.message : String(error));
+        }
+      }
+      
+      if (!success) {
+        console.warn('All expression API attempts failed');
       }
     },
   }));
 
   // 处理嘴唇同步
   useEffect(() => {
+    console.log('Live2D useEffect - isPlaying:', isPlaying, 'volume:', volume);
+    
     if (!isPlaying) {
-      // 停止播放时关闭嘴巴
-      if (live2dRef.current && live2dRef.current.setParameterValue) {
-        live2dRef.current.setParameterValue('ParamMouthOpenY', 0);
+      console.log('Not playing, setting mouth to closed');
+      // 停止播放时关闭嘴巴 - 使用imperative handle中的方法
+      if (live2dRef.current) {
+        // 尝试通过ref调用setLipSync方法
+        try {
+          const controller = live2dRef.current as any;
+          if (controller.setLipSync) {
+            controller.setLipSync(0);
+          }
+        } catch (e) {
+          console.log('Failed to set lip sync via ref');
+        }
       }
       return;
     }
 
-    // 根据音量调整嘴巴开合
-    if (live2dRef.current && live2dRef.current.setParameterValue) {
-      const mouthValue = Math.min(volume * 1.5, 1);
-      live2dRef.current.setParameterValue('ParamMouthOpenY', mouthValue);
-      
-      // 添加一些嘴巴形状的变化
-      if (volume > 0.1) {
-        const mouthForm = Math.sin(Date.now() * 0.01) * 0.2 + 0.5;
-        live2dRef.current.setParameterValue('ParamMouthForm', mouthForm);
+    console.log('Playing - attempting to set lip sync with volume:', volume);
+    // 播放时根据音量调整嘴巴开合
+    if (live2dRef.current) {
+      try {
+        const controller = live2dRef.current as any;
+        if (controller.setLipSync) {
+          controller.setLipSync(volume);
+          console.log('Successfully called setLipSync via ref with volume:', volume);
+        } else {
+          console.warn('setLipSync method not available on Live2D ref');
+        }
+      } catch (e) {
+        console.error('Error calling setLipSync:', e);
       }
+    } else {
+      console.warn('Live2D ref is null in useEffect');
     }
 
     lastVolumeRef.current = volume;
@@ -170,13 +327,94 @@ const Live2DController = forwardRef<Live2DControllerRef, Live2DControllerProps>(
         height={height}
         right={right}
         bottom={bottom}
-        onLoadSuccess={() => {
+        onLoadSuccess={(instance: any) => {
           console.log('Live2D 模型加载成功');
-          // 初始化参数
-          if (live2dRef.current && live2dRef.current.setParameterValue) {
-            live2dRef.current.setParameterValue('ParamMouthOpenY', 0);
-            live2dRef.current.setParameterValue('ParamEyeLOpen', 1);
-            live2dRef.current.setParameterValue('ParamEyeROpen', 1);
+          console.log('Live2D instance from onLoadSuccess:', instance);
+          console.log('Live2D ref:', live2dRef.current);
+          
+          // 保存实例引用
+          live2dRef.current = instance || live2dRef.current;
+          
+          const targetInstance = live2dRef.current;
+          
+          if (targetInstance) {
+            console.log('=== Live2D Instance Analysis ===');
+            console.log('Instance:', targetInstance);
+            console.log('Instance type:', typeof targetInstance);
+            console.log('Instance constructor:', targetInstance.constructor?.name);
+            
+            // 深度检查所有属性和方法
+            const allProps = new Set();
+            let currentObj = targetInstance;
+            
+            while (currentObj && currentObj !== Object.prototype) {
+              Object.getOwnPropertyNames(currentObj).forEach(prop => allProps.add(prop));
+              currentObj = Object.getPrototypeOf(currentObj);
+            }
+            
+            console.log('All available properties and methods:');
+            Array.from(allProps).sort().forEach(prop => {
+              try {
+                const value = (targetInstance as any)[prop as string];
+                const type = typeof value;
+                console.log(`  ${prop}: ${type}${type === 'function' ? '()' : ''}`);
+                
+                // 特别关注可能的Live2D相关属性
+                if (typeof prop === 'string' && (
+                    prop.toLowerCase().includes('param') || 
+                    prop.toLowerCase().includes('model') || 
+                    prop.toLowerCase().includes('live2d') ||
+                    prop.toLowerCase().includes('motion') ||
+                    prop.toLowerCase().includes('expression'))) {
+                  console.log(`    ★ IMPORTANT: ${prop} = `, value);
+                }
+              } catch (e) {
+                console.log(`  ${prop}: [Error accessing property]`);
+              }
+            });
+            
+            // 尝试找到正确的API
+            console.log('=== Attempting to find correct API ===');
+            
+            // 检查是否有model属性
+            if (targetInstance.model) {
+              console.log('Found model property:', targetInstance.model);
+              const model = targetInstance.model;
+              console.log('Model methods:', Object.getOwnPropertyNames(model));
+              
+              // 检查model上的参数设置方法
+              if (model.setParameterValue) {
+                console.log('Found model.setParameterValue method');
+                model.setParameterValue('ParamMouthOpenY', 0);
+              }
+            }
+            
+            // 检查是否有app属性
+            if (targetInstance.app) {
+              console.log('Found app property:', targetInstance.app);
+              const app = targetInstance.app;
+              if (app.model) {
+                console.log('Found app.model:', app.model);
+              }
+            }
+            
+            // 直接尝试各种可能的方法
+            const methodsToTry = [
+              () => targetInstance.setParameterValue?.('ParamMouthOpenY', 0),
+              () => targetInstance.setParamValue?.('ParamMouthOpenY', 0),
+              () => targetInstance.updateParam?.('ParamMouthOpenY', 0),
+              () => targetInstance.model?.setParameterValue?.('ParamMouthOpenY', 0),
+              () => targetInstance.app?.model?.setParameterValue?.('ParamMouthOpenY', 0),
+            ];
+            
+            methodsToTry.forEach((method, index) => {
+              try {
+                method();
+                console.log(`Method ${index} worked!`);
+              } catch (e) {
+                console.log(`Method ${index} failed:`, e instanceof Error ? e.message : String(e));
+              }
+            });
           }
         }}
         onLoadError={(error: any) => {

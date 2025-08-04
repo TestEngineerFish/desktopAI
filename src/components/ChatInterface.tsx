@@ -32,9 +32,18 @@ export const ChatInterface: React.FC = () => {
 
   // 处理音频数据更新
   const handleAudioData = (volume: number, frequency: number) => {
+    if (volume > 0.01) { // 只在有明显音量时输出
+      console.log('📊 handleAudioData - volume:', volume.toFixed(3), 'frequency:', frequency.toFixed(1));
+    }
     setAudioVolume(volume);
+    
     if (live2dRef.current) {
+      if (volume > 0.01) {
+        console.log('🎭 Calling Live2D setLipSync with volume:', volume.toFixed(3));
+      }
       live2dRef.current.setLipSync(volume);
+    } else {
+      console.warn('❌ Live2D ref is null in handleAudioData');
     }
   };
 
