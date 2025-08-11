@@ -6,15 +6,13 @@ import { AudioPlayer } from './AudioPlayer';
 interface MessageItemProps {
   message: Message;
   onRegenerateAudio?: () => void;
-  onAudioData?: (volume: number, frequency: number) => void;
-  onAudioPlayStateChange?: (audioUrl: string, isPlaying: boolean) => void;
+  isStreamingTTS?: boolean;
 }
 
 export const MessageItem: React.FC<MessageItemProps> = ({
   message,
   onRegenerateAudio,
-  onAudioData,
-  onAudioPlayStateChange,
+  isStreamingTTS,
 }) => {
   const isUser = message.role === 'user';
   const isSystem = message.role === 'system';
@@ -55,7 +53,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({
               : 'bg-gray-100 text-gray-800 rounded-bl-sm'
           }`}
         >
-          {message.isLoading ? (
+          {message.isLoading && !message.content ? (
             <div className="flex items-center space-x-2">
               <div className="flex space-x-1">
                 <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
@@ -65,36 +63,39 @@ export const MessageItem: React.FC<MessageItemProps> = ({
               <span className="text-sm text-gray-500">正在生成回复...</span>
             </div>
           ) : (
-            <p className="whitespace-pre-wrap break-words">{message.content}</p>
+            <div className="relative">
+              <p className="whitespace-pre-wrap break-words">{message.content}</p>
+              {message.isStreaming && (
+                <span className="inline-block w-2 h-4 bg-gray-500 animate-pulse ml-1 align-text-bottom"></span>
+              )}
+            </div>
           )}
         </div>
 
-        {/* 音频播放器 */}
-        {!isUser && message.audioUrl && !message.isLoading && (
+        {/* 流式TTS状态提示 */}
+        {!isUser && isStreamingTTS && (
+          <div className="mt-2 text-xs text-green-500 flex items-center space-x-1">
+            <div className="flex space-x-1">
+              <div className="w-1 h-1 bg-green-500 rounded-full animate-pulse"></div>
+              <div className="w-1 h-1 bg-green-500 rounded-full animate-pulse" style={{ animationDelay: '0.2s' }}></div>
+              <div className="w-1 h-1 bg-green-500 rounded-full animate-pulse" style={{ animationDelay: '0.4s' }}></div>
+            </div>
+            <span>🎵 流式语音播放中...</span>
+          </div>
+        )}
+
+        {/* 传统音频播放器（仅在没有流式TTS时显示） */}
+        {!isUser && message.audioUrl && !message.isLoading && !message.isStreamingTTS && (
           <div className="mt-3">
             <AudioPlayer 
               audioUrl={message.audioUrl} 
               autoPlay 
-              onAudioData={onAudioData}
-              onPlayStateChange={(isPlaying) => {
-                if (onAudioPlayStateChange) {
-                  onAudioPlayStateChange(message.audioUrl!, isPlaying);
-                }
-              }}
             />
           </div>
         )}
 
-        {/* 音频预生成提示 */}
-        {!isUser && message.isLoading && message.content && message.content.length > 20 && (
-          <div className="mt-2 text-xs text-blue-500 flex items-center space-x-1">
-            <div className="animate-pulse w-2 h-2 bg-blue-500 rounded-full"></div>
-            <span>准备音频中...</span>
-          </div>
-        )}
-
-        {/* 音频生成状态和重新生成按钮 */}
-        {!isUser && !message.isLoading && (
+        {/* 音频生成状态和重新生成按钮（仅在非流式TTS模式下显示） */}
+        {!isUser && !message.isLoading && !message.isStreaming && !message.isStreamingTTS && (
           <div className="mt-2">
             {message.isGeneratingAudio && (
               <div className="flex items-center space-x-2 text-xs text-blue-600">

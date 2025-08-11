@@ -5,15 +5,13 @@ import { MessageItem } from './MessageItem';
 interface MessageListProps {
   messages: Message[];
   onRegenerateAudio?: (messageId: string) => void;
-  onAudioData?: (volume: number, frequency: number) => void;
-  onAudioPlayStateChange?: (audioUrl: string, isPlaying: boolean) => void;
+  isStreamingTTS?: boolean;
 }
 
 export const MessageList: React.FC<MessageListProps> = ({
   messages,
   onRegenerateAudio,
-  onAudioData,
-  onAudioPlayStateChange,
+  isStreamingTTS,
 }) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -45,8 +43,7 @@ export const MessageList: React.FC<MessageListProps> = ({
           onRegenerateAudio={
             onRegenerateAudio ? () => onRegenerateAudio(message.id) : undefined
           }
-          onAudioData={onAudioData}
-          onAudioPlayStateChange={onAudioPlayStateChange}
+          isStreamingTTS={isStreamingTTS && message.isStreamingTTS}
         />
       ))}
       <div ref={messagesEndRef} />

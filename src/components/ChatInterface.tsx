@@ -8,13 +8,50 @@ import Live2DController, { Live2DControllerRef } from './Live2DController';
 
 export const ChatInterface: React.FC = () => {
   const { config, isLoading: configLoading, saveConfig } = useConfig();
-  const { messages, isLoading, error, sendMessage, clearMessages, updateServices, regenerateAudio } = useAI(config);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   
   // Live2D 控制器引用
-  const live2dRef = useRef<Live2DControllerRef>(null);
+  // const live2dRef = useRef<Live2DControllerRef>(null);
   const [audioVolume, setAudioVolume] = useState(0);
   const [currentPlayingAudio, setCurrentPlayingAudio] = useState<string | null>(null);
+
+  // 处理音频数据更新
+  const handleAudioData = (volume: number, frequency: number) => {
+    // if (volume > 0.01) { // 只在有明显音量时输出
+    //   console.log('📊 handleAudioData - volume:', volume.toFixed(3), 'frequency:', frequency.toFixed(1));
+    // }
+    setAudioVolume(volume);
+    
+    // if (live2dRef.current) {
+    //   if (volume > 0.01) {
+    //     console.log('🎭 Calling Live2D setLipSync with volume:', volume.toFixed(3));
+    //   }
+    //   live2dRef.current.setLipSync(volume);
+    // } else {
+    //   console.warn('❌ Live2D ref is null in handleAudioData');
+    // }
+  };
+
+  // 处理音频播放状态变化
+  const handleAudioPlayStateChange = (isPlaying: boolean) => {
+    setCurrentPlayingAudio(isPlaying ? 'streaming' : null);
+    
+    // if (live2dRef.current) {
+    //   if (isPlaying) {
+    //     // 开始播放时设置表情为说话状态
+    //     live2dRef.current.setExpression('happy');
+    //   } else {
+    //     // 停止播放时恢复默认表情
+    //     live2dRef.current.setExpression('normal');
+    //   }
+    // }
+  };
+
+  const { messages, isLoading, isStreamingTTS, error, sendMessage, clearMessages, updateServices, regenerateAudio } = useAI(
+    config,
+    handleAudioData,
+    handleAudioPlayStateChange
+  );
 
   // 当配置更新时，更新AI服务
   useEffect(() => {
@@ -28,38 +65,6 @@ export const ChatInterface: React.FC = () => {
 
   const handleSaveConfig = (newConfig: typeof config) => {
     saveConfig(newConfig);
-  };
-
-  // 处理音频数据更新
-  const handleAudioData = (volume: number, frequency: number) => {
-    if (volume > 0.01) { // 只在有明显音量时输出
-      console.log('📊 handleAudioData - volume:', volume.toFixed(3), 'frequency:', frequency.toFixed(1));
-    }
-    setAudioVolume(volume);
-    
-    if (live2dRef.current) {
-      if (volume > 0.01) {
-        console.log('🎭 Calling Live2D setLipSync with volume:', volume.toFixed(3));
-      }
-      live2dRef.current.setLipSync(volume);
-    } else {
-      console.warn('❌ Live2D ref is null in handleAudioData');
-    }
-  };
-
-  // 处理音频播放状态变化
-  const handleAudioPlayStateChange = (audioUrl: string, isPlaying: boolean) => {
-    setCurrentPlayingAudio(isPlaying ? audioUrl : null);
-    
-    if (live2dRef.current) {
-      if (isPlaying) {
-        // 开始播放时设置表情为说话状态
-        live2dRef.current.setExpression('happy');
-      } else {
-        // 停止播放时恢复默认表情
-        live2dRef.current.setExpression('normal');
-      }
-    }
   };
 
   if (configLoading) {
@@ -149,8 +154,7 @@ export const ChatInterface: React.FC = () => {
         <MessageList 
           messages={messages} 
           onRegenerateAudio={regenerateAudio}
-          onAudioData={handleAudioData}
-          onAudioPlayStateChange={handleAudioPlayStateChange}
+          isStreamingTTS={isStreamingTTS}
         />
       </main>
 
@@ -172,11 +176,11 @@ export const ChatInterface: React.FC = () => {
       />
 
       {/* Live2D Controller */}
-      <Live2DController
+      {/* <Live2DController
         ref={live2dRef}
         volume={audioVolume}
         isPlaying={!!currentPlayingAudio}
-      />
+      /> */}
     </div>
   );
 };

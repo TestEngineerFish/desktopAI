@@ -31,7 +31,9 @@ export interface Message {
   timestamp: number;
   audioUrl?: string;
   isLoading?: boolean;
+  isStreaming?: boolean;
   isGeneratingAudio?: boolean;
+  isStreamingTTS?: boolean;
   audioError?: string;
 }
 

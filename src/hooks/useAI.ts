@@ -1,21 +1,38 @@
 import { useState, useCallback, useRef } from 'react';
 import { AIService } from '../services/aiService';
 import { AudioService } from '../services/audioService';
+import { StreamingTTSService } from '../services/streamingTTSService';
 import { Message, AppConfig } from '../types';
 
-export const useAI = (config: AppConfig) => {
+export const useAI = (
+  config: AppConfig,
+  onAudioData?: (volume: number, frequency: number) => void,
+  onPlayStateChange?: (isPlaying: boolean) => void
+) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isStreamingTTS, setIsStreamingTTS] = useState(false);
   
   const aiServiceRef = useRef(new AIService(config.textAI));
   const audioServiceRef = useRef(new AudioService(config.audioAI));
+  const streamingTTSRef = useRef(new StreamingTTSService(config.audioAI));
 
   // 更新服务配置
   const updateServices = useCallback((newConfig: AppConfig) => {
     aiServiceRef.current.updateConfig(newConfig.textAI);
     audioServiceRef.current.updateConfig(newConfig.audioAI);
-  }, []);
+    streamingTTSRef.current.updateConfig(newConfig.audioAI);
+    
+    // 设置音频回调
+    streamingTTSRef.current.setAudioCallbacks(
+      onAudioData,
+      (isPlaying) => {
+        setIsStreamingTTS(isPlaying);
+        onPlayStateChange?.(isPlaying);
+      }
+    );
+  }, [onAudioData, onPlayStateChange]);
 
   // 添加消息
   const addMessage = useCallback((message: Omit<Message, 'id' | 'timestamp'>) => {
@@ -36,7 +53,7 @@ export const useAI = (config: AppConfig) => {
     ));
   }, []);
 
-  // 发送消息
+  // 发送消息（使用流式TTS）
   const sendMessage = useCallback(async (content: string) => {
     if (!content.trim() || isLoading) return;
 
@@ -71,63 +88,57 @@ export const useAI = (config: AppConfig) => {
     messagesToSend.push(...messages, userMessage);
 
     try {
+      // 停止之前的流式TTS播放
+      streamingTTSRef.current.stopAndClear();
+      
       // 添加加载中的AI消息
       const aiMessage = addMessage({
         role: 'assistant',
         content: '',
         isLoading: true,
+        isStreaming: true,
+        isStreamingTTS: true,
       });
 
       // 使用流式响应
       let responseContent = '';
       const streamGenerator = aiServiceRef.current.sendMessageStream(messagesToSend);
       
-      // 使用Promise来处理音频生成，避免在循环中定义函数
-      const generateAudioWhenReady = (finalContent: string, messageId: string) => {
-        return audioServiceRef.current.generateAudio(finalContent)
-          .then(audioResponse => {
-            updateMessage(messageId, {
-              audioUrl: audioResponse.audioUrl,
-            });
-          })
-          .catch(audioError => {
-            console.warn('音频生成失败:', audioError);
-            const errorMessage = audioError instanceof Error ? audioError.message : '音频生成失败';
-            updateMessage(messageId, {
-              audioError: errorMessage,
-            });
-            
-            setTimeout(() => {
-              updateMessage(messageId, {
-                audioError: undefined,
-              });
-            }, 5000);
-          });
-      };
-
-      // 流式处理文本响应
+      console.log('🚀 开始流式AI响应和TTS播放');
+      
       for await (const chunk of streamGenerator) {
         responseContent += chunk;
+        
+        // 更新消息内容
         updateMessage(aiMessage.id, {
           content: responseContent,
-          isLoading: true,
+          isLoading: false,
+          isStreaming: true,
         });
+
+        // 将文本块发送到流式TTS服务进行分片处理
+        streamingTTSRef.current.processStreamingText(chunk);
       }
 
       // 完成AI响应
       updateMessage(aiMessage.id, {
         content: responseContent,
         isLoading: false,
+        isStreaming: false,
+        isStreamingTTS: true, // 保持流式TTS状态，直到播放完成
       });
-
-      // 文本完成后立即开始音频生成（并行处理）
-      if (responseContent.trim()) {
-        generateAudioWhenReady(responseContent, aiMessage.id);
-      }
+      
+      // 处理最后的文本片段
+      streamingTTSRef.current.finishStreaming();
+      
+      console.log('✅ AI响应完成，流式TTS继续播放');
 
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : '发送消息失败';
       setError(errorMessage);
+      
+      // 停止流式TTS
+      streamingTTSRef.current.stopAndClear();
       
       // 移除加载中的消息
       setMessages(prev => prev.filter(msg => !msg.isLoading));
@@ -138,6 +149,9 @@ export const useAI = (config: AppConfig) => {
 
   // 清除会话
   const clearMessages = useCallback(() => {
+    // 停止流式TTS
+    streamingTTSRef.current.stopAndClear();
+    
     // 释放音频URL资源
     messages.forEach(msg => {
       if (msg.audioUrl) {
@@ -147,6 +161,7 @@ export const useAI = (config: AppConfig) => {
     
     setMessages([]);
     setError(null);
+    setIsStreamingTTS(false);
   }, [messages]);
 
   // 重新生成音频
@@ -187,6 +202,7 @@ export const useAI = (config: AppConfig) => {
   return {
     messages,
     isLoading,
+    isStreamingTTS,
     error,
     sendMessage,
     clearMessages,
