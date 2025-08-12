@@ -10,15 +10,10 @@ const DEFAULT_CONFIG: AppConfig = {
     maxTokens: 2000,
   },
   audioAI: {
-    key: '5bntNcklzsdxovjcdKLF8qD4vnh8FZZR0xtQYpeBcNPs3IvAsmqonm0JwC2QKApGA',
-    baseUrl: 'https://api.stepfun.com/v1/audio/speech',
-    model: 'step-tts-mini',
-    voice: 'yuanqishaonv',
-    speed: 1.0,
-    volume: 1.0,
-    language: '中文',
-    emotion: '自然',
-    style: '正常',
+    accessToken: 'hLl8SJsrBPPdMZJUDA1Qt-YfUZQ67hNw',
+    endpoint: 'wss://openspeech.bytedance.com/api/v1/tts/ws_binary',
+    voice: 'zh_female_meilinvyou_emo_v2_mars_bigtts',
+    appid: '4503124827',
   },
   systemPrompt: `
   你是一个模拟真实人类对话风格的AI聊天伙伴。核心目标是让对话自然、亲切，像朋友闲聊。**每次回复严格控制在100字以内**。请务必做到：

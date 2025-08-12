@@ -7,15 +7,10 @@ export interface AIConfig {
 }
 
 export interface AudioConfig {
-  key: string;
-  baseUrl: string;
-  model: string;
-  voice?: string;
-  speed?: number;
-  volume?: number;
-  language?: string;
-  emotion?: string;
-  style?: string;
+  accessToken: string;
+  endpoint: string;
+  voice: string;
+  appid: string;
 }
 
 export interface AppConfig {

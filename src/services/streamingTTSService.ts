@@ -1,4 +1,4 @@
-import { AudioService } from './audioService';
+import { WebSocketTTSService } from './websocketTTSService';
 import { AudioConfig } from '../types';
 
 interface AudioSegment {
@@ -11,32 +11,38 @@ interface AudioSegment {
 }
 
 export class StreamingTTSService {
-  private audioService: AudioService;
+  private websocketService: WebSocketTTSService;
   private playQueue: AudioSegment[] = [];
   private isPlaying = false;
   private currentAudio: HTMLAudioElement | null = null;
   private textBuffer = '';
   private segmentCounter = 0;
+  private config: AudioConfig;
   
   // 回调函数
   private onAudioData?: (volume: number, frequency: number) => void;
   private onPlayStateChange?: (isPlaying: boolean) => void;
+  private onQueueComplete?: () => void;
   
   constructor(config: AudioConfig) {
-    this.audioService = new AudioService(config);
+    this.config = config;
+    this.websocketService = new WebSocketTTSService(config);
   }
   
   updateConfig(config: AudioConfig) {
-    this.audioService.updateConfig(config);
+    this.config = config;
+    this.websocketService.updateConfig(config);
   }
   
   // 设置音频数据回调
   setAudioCallbacks(
     onAudioData?: (volume: number, frequency: number) => void,
-    onPlayStateChange?: (isPlaying: boolean) => void
+    onPlayStateChange?: (isPlaying: boolean) => void,
+    onQueueComplete?: () => void
   ) {
     this.onAudioData = onAudioData;
     this.onPlayStateChange = onPlayStateChange;
+    this.onQueueComplete = onQueueComplete;
   }
   
   // 处理流式文本输入
@@ -44,6 +50,7 @@ export class StreamingTTSService {
     this.textBuffer += chunk;
     
     // 检查是否包含句子结束符
+    // eslint-disable-next-line no-useless-escape
     const sentenceEndings = /[\.\!\?。！？]/g;
     let match;
     let lastIndex = 0;
@@ -89,8 +96,11 @@ export class StreamingTTSService {
   // 为片段生成音频
   private async generateAudioForSegment(segment: AudioSegment): Promise<void> {
     try {
-      console.log(`🔄 开始生成音频: "${segment.text}"`);
-      const audioResponse = await this.audioService.generateAudio(segment.text);
+      console.log(`🔄 开始生成音频: "${segment.text}" (WebSocket)`);
+      
+      // 使用WebSocket生成音频
+      // const audioResponse = await this.websocketService.generateAudio(segment.text);
+      const audioResponse = await this.websocketService.generateAudioViaHttp(segment.text);
       
       // 获取Blob对象
       const response = await fetch(audioResponse.audioUrl);
@@ -100,7 +110,7 @@ export class StreamingTTSService {
       segment.audioUrl = URL.createObjectURL(audioBlob);
       segment.isGenerating = false;
       
-      console.log(`✅ 音频生成完成: "${segment.text}"`);
+      console.log(`✅ 音频生成完成: "${segment.text}" (WebSocket, ${audioResponse.format})`);
       
       // 尝试开始播放（如果这个片段是下一个要播放的）
       this.tryPlayNext();
@@ -167,6 +177,11 @@ export class StreamingTTSService {
         
         // 播放下一个
         this.tryPlayNext();
+        
+        // 检查队列是否完全播放完成
+        if (this.playQueue.length === 0) {
+          this.onQueueComplete?.();
+        }
       };
       
       // 播放错误回调

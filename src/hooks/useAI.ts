@@ -1,6 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
 import { AIService } from '../services/aiService';
-import { AudioService } from '../services/audioService';
 import { StreamingTTSService } from '../services/streamingTTSService';
 import { Message, AppConfig } from '../types';
 
@@ -15,13 +14,11 @@ export const useAI = (
   const [isStreamingTTS, setIsStreamingTTS] = useState(false);
   
   const aiServiceRef = useRef(new AIService(config.textAI));
-  const audioServiceRef = useRef(new AudioService(config.audioAI));
   const streamingTTSRef = useRef(new StreamingTTSService(config.audioAI));
 
   // 更新服务配置
   const updateServices = useCallback((newConfig: AppConfig) => {
     aiServiceRef.current.updateConfig(newConfig.textAI);
-    audioServiceRef.current.updateConfig(newConfig.audioAI);
     streamingTTSRef.current.updateConfig(newConfig.audioAI);
     
     // 设置音频回调
@@ -30,6 +27,14 @@ export const useAI = (
       (isPlaying) => {
         setIsStreamingTTS(isPlaying);
         onPlayStateChange?.(isPlaying);
+      },
+      () => {
+        // 队列播放完成，清除所有消息的流式TTS状态
+        setIsStreamingTTS(false);
+        setMessages(prev => prev.map(msg => 
+          msg.isStreamingTTS ? { ...msg, isStreamingTTS: false } : msg
+        ));
+        console.log('✅ 队列播放完成');
       }
     );
   }, [onAudioData, onPlayStateChange]);
@@ -152,52 +157,59 @@ export const useAI = (
     // 停止流式TTS
     streamingTTSRef.current.stopAndClear();
     
-    // 释放音频URL资源
-    messages.forEach(msg => {
-      if (msg.audioUrl) {
-        audioServiceRef.current.releaseAudioUrl(msg.audioUrl);
-      }
-    });
-    
     setMessages([]);
     setError(null);
     setIsStreamingTTS(false);
-  }, [messages]);
+  }, []);
 
-  // 重新生成音频
+  // 控制音频播放（重新播放或停止）
   const regenerateAudio = useCallback(async (messageId: string) => {
     const message = messages.find(msg => msg.id === messageId);
     if (!message || !message.content) return;
 
-    // 设置正在生成音频的状态
-    updateMessage(messageId, {
-      isGeneratingAudio: true,
-    });
-
     try {
-      const audioResponse = await audioServiceRef.current.generateAudio(message.content);
-      updateMessage(messageId, {
-        audioUrl: audioResponse.audioUrl,
-        isGeneratingAudio: false,
-      });
-    } catch (error) {
-      console.error('重新生成音频失败:', error);
-      
-      // 显示错误信息给用户
-      const errorMessage = error instanceof Error ? error.message : '音频生成失败';
-      updateMessage(messageId, {
-        audioError: errorMessage,
-        isGeneratingAudio: false,
-      });
-      
-      // 3秒后清除错误信息
-      setTimeout(() => {
-        updateMessage(messageId, {
-          audioError: undefined,
+      // 如果当前正在播放，则停止播放
+      if (isStreamingTTS) {
+        console.log('🛑 停止语音播放');
+        streamingTTSRef.current.stopAndClear();
+        
+        // 清除所有消息的流式TTS状态
+        messages.forEach(msg => {
+          if (msg.isStreamingTTS) {
+            updateMessage(msg.id, { isStreamingTTS: false });
+          }
         });
-      }, 3000);
+        return;
+      }
+      
+      // 停止当前播放（如果有的话）
+      streamingTTSRef.current.stopAndClear();
+      
+      // 清除所有其他消息的流式TTS状态
+      messages.forEach(msg => {
+        if (msg.isStreamingTTS && msg.id !== messageId) {
+          updateMessage(msg.id, { isStreamingTTS: false });
+        }
+      });
+      
+      // 设置当前消息的流式TTS状态
+      updateMessage(messageId, {
+        isStreamingTTS: true,
+      });
+      
+      // 重新开始流式TTS处理
+      streamingTTSRef.current.processStreamingText(message.content);
+      streamingTTSRef.current.finishStreaming();
+      
+      console.log('🔄 重新播放语音:', message.content);
+    } catch (error) {
+      console.error('音频播放控制失败:', error);
+      
+      updateMessage(messageId, {
+        isStreamingTTS: false,
+      });
     }
-  }, [messages, updateMessage]);
+  }, [messages, updateMessage, isStreamingTTS]);
 
   return {
     messages,

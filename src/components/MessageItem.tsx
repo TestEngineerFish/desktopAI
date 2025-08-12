@@ -72,15 +72,47 @@ export const MessageItem: React.FC<MessageItemProps> = ({
           )}
         </div>
 
-        {/* 流式TTS状态提示 */}
-        {!isUser && isStreamingTTS && (
-          <div className="mt-2 text-xs text-green-500 flex items-center space-x-1">
-            <div className="flex space-x-1">
-              <div className="w-1 h-1 bg-green-500 rounded-full animate-pulse"></div>
-              <div className="w-1 h-1 bg-green-500 rounded-full animate-pulse" style={{ animationDelay: '0.2s' }}></div>
-              <div className="w-1 h-1 bg-green-500 rounded-full animate-pulse" style={{ animationDelay: '0.4s' }}></div>
-            </div>
-            <span>🎵 流式语音播放中...</span>
+        {/* 流式TTS状态提示和控制按钮 */}
+        {!isUser && !message.isLoading && (
+          <div className="mt-2 flex items-center justify-between">
+            {/* 流式TTS状态提示 */}
+            {isStreamingTTS && (
+              <div className="text-xs text-green-500 flex items-center space-x-1">
+                <div className="flex space-x-1">
+                  <div className="w-1 h-1 bg-green-500 rounded-full animate-pulse"></div>
+                  <div className="w-1 h-1 bg-green-500 rounded-full animate-pulse" style={{ animationDelay: '0.2s' }}></div>
+                  <div className="w-1 h-1 bg-green-500 rounded-full animate-pulse" style={{ animationDelay: '0.4s' }}></div>
+                </div>
+                <span>🎵 流式语音播放中...</span>
+              </div>
+            )}
+            
+            {/* 音频控制按钮 */}
+            {message.content && !message.isStreaming && onRegenerateAudio && (
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={onRegenerateAudio}
+                  className={`text-xs flex items-center space-x-1 transition-colors px-2 py-1 rounded hover:bg-gray-100 ${
+                    isStreamingTTS 
+                      ? 'text-green-600 hover:text-red-600' 
+                      : 'text-gray-500 hover:text-blue-600'
+                  }`}
+                  title={isStreamingTTS ? '停止语音播放' : '重新播放语音'}
+                >
+                  {isStreamingTTS ? (
+                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 012 0v6a1 1 0 11-2 0V7z" clipRule="evenodd" />
+                      <path d="M12 7a1 1 0 10-2 0v6a1 1 0 102 0V7z" />
+                    </svg>
+                  ) : (
+                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
+                    </svg>
+                  )}
+                  <span>{isStreamingTTS ? '停止' : '播放'}</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
 

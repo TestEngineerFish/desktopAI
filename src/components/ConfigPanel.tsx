@@ -134,152 +134,58 @@ export const ConfigPanel: React.FC<ConfigPanelProps> = ({
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    API Key
+                    Access Token
                   </label>
                   <input
-                    {...register('audioAI.key')}
+                    {...register('audioAI.accessToken')}
                     type="password"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="输入您的API Key"
+                    placeholder="输入火山引擎Access Token"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Base URL
+                    WebSocket端点
                   </label>
                   <input
-                    {...register('audioAI.baseUrl')}
+                    {...register('audioAI.endpoint')}
                     type="url"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="wss://openspeech.bytedance.com/api/v1/tts/ws_binary"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    模型
+                    App ID
                   </label>
                   <input
-                    {...register('audioAI.model')}
+                    {...register('audioAI.appid')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="输入火山引擎App ID"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      声音
-                    </label>
-                    <select
-                      {...register('audioAI.voice')}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <optgroup label="男声">
-                        <option value="cixingnansheng">磁性男声</option>
-                        <option value="zhengpaiqingnian">正派青年</option>
-                        <option value="yuanqinansheng">元气男声</option>
-                        <option value="qingniandaxuesheng">青年大学生</option>
-                        <option value="boyinnansheng">播音男声</option>
-                        <option value="ruyananshi">儒雅男士</option>
-                        <option value="shenchennanyin">深沉男音</option>
-                      </optgroup>
-                      <optgroup label="女声">
-                        <option value="qinqienvsheng">亲切女声</option>
-                        <option value="wenrounvsheng">温柔女声</option>
-                        <option value="jilingshaonv">机灵少女</option>
-                        <option value="yuanqishaonv">元气少女</option>
-                        <option value="ruanmengnvsheng">软萌女声</option>
-                        <option value="youyanvsheng">优雅女声</option>
-                        <option value="lengyanyujie">冷艳御姐</option>
-                        <option value="shuangkuaijiejie">爽快姐姐</option>
-                        <option value="wenjingxuejie">文静学姐</option>
-                        <option value="linjiajiejie">邻家姐姐</option>
-                        <option value="linjiameimei">邻家妹妹</option>
-                        <option value="zhixingjiejie">知性姐姐</option>
-                      </optgroup>
-                      <optgroup label="OpenAI TTS">
-                        <option value="alloy">Alloy</option>
-                        <option value="echo">Echo</option>
-                        <option value="fable">Fable</option>
-                        <option value="onyx">Onyx</option>
-                        <option value="nova">Nova</option>
-                        <option value="shimmer">Shimmer</option>
-                      </optgroup>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      语速
-                    </label>
-                    <input
-                      {...register('audioAI.speed', { valueAsNumber: true })}
-                      type="number"
-                      step="0.1"
-                      min="0.25"
-                      max="4.0"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      音量
-                    </label>
-                    <input
-                      {...register('audioAI.volume', { valueAsNumber: true })}
-                      type="number"
-                      step="0.1"
-                      min="0.1"
-                      max="3.0"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="1.0"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      语言
-                    </label>
-                    <select
-                      {...register('audioAI.language')}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="中文">中文</option>
-                      <option value="英文">英文</option>
-                      <option value="粤语">粤语</option>
-                      <option value="日文">日文</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      情感
-                    </label>
-                    <select
-                      {...register('audioAI.emotion')}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="自然">自然</option>
-                      <option value="高兴">高兴</option>
-                      <option value="悲伤">悲伤</option>
-                      <option value="愤怒">愤怒</option>
-                      <option value="惊讶">惊讶</option>
-                      <option value="恐惧">恐惧</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      语调风格
-                    </label>
-                    <select
-                      {...register('audioAI.style')}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="正常">正常</option>
-                      <option value="快速">快速</option>
-                      <option value="慢速">慢速</option>
-                      <option value="活泼">活泼</option>
-                      <option value="严肃">严肃</option>
-                    </select>
-                  </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    音色类型
+                  </label>
+                  <select
+                    {...register('audioAI.voice')}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <optgroup label="火山引擎情感音色">
+                      <option value="zh_female_meilinvyou_emo_v2_mars_bigtts">美邻女友（情感）</option>
+                      <option value="zh_male_tingshu_emo_v2_mars_bigtts">听书男声（情感）</option>
+                      <option value="zh_female_wanxiaohua_emo_v2_mars_bigtts">晚霞花（情感）</option>
+                      <option value="zh_female_emotional">标准女声（情感）</option>
+                      <option value="zh_male_emotional">标准男声（情感）</option>
+                    </optgroup>
+                    <optgroup label="通用音色">
+                      <option value="zh_female_passionate">热情女声</option>
+                      <option value="zh_male_passionate">热情男声</option>
+                      <option value="zh_female_gentle">温柔女声</option>
+                      <option value="zh_male_gentle">温柔男声</option>
+                    </optgroup>
+                  </select>
                 </div>
               </div>
             )}

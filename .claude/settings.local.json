@@ -11,7 +11,8 @@
       "Bash(npm audit fix:*)",
       "Bash(npm run build:*)",
       "Bash(find:*)",
-      "Bash(rm:*)"
+      "Bash(rm:*)",
+      "WebFetch(domain:www.volcengine.com)"
     ],
     "deny": []
   }
