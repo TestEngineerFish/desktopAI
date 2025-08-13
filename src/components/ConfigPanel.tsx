@@ -173,7 +173,7 @@ export const ConfigPanel: React.FC<ConfigPanelProps> = ({
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <optgroup label="火山引擎情感音色">
-                      <option value="zh_female_meilinvyou_emo_v2_mars_bigtts">魅力女友（多情感）</option>
+                      <option value="zh_female_shuangkuaisisi_moon_bigtts">爽快思思/Skye</option>
                       <option value="zh_female_roumeinvyou_emo_v2_mars_bigtts">柔美女友（多情感）</option>
                     </optgroup>
                   </select>
