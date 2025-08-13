@@ -99,8 +99,7 @@ export class StreamingTTSService {
       console.log(`🔄 开始生成音频: "${segment.text}" (WebSocket)`);
       
       // 使用WebSocket生成音频
-      // const audioResponse = await this.websocketService.generateAudio(segment.text);
-      const audioResponse = await this.websocketService.generateAudioViaHttp(segment.text);
+      const audioResponse = await this.websocketService.generateAudio(segment.text);
       
       // 获取Blob对象
       const response = await fetch(audioResponse.audioUrl);

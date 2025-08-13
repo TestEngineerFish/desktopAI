@@ -18,104 +18,12 @@ export class WebSocketTTSService {
   }
 
   async generateAudio(text: string): Promise<AudioResponse> {
-    const cacheKey = `${text}-${this.config.voice}`;
-    if (this.audioCache.has(cacheKey)) {
-      return {
-        audioUrl: this.audioCache.get(cacheKey)!,
-        format: 'mp3',
-      };
-    }
-
-    try {
-      console.log('🔗 开始WebSocket TTS连接...');
-      const token = `${this.config.endpoint}?Authorization=Bearer;${encodeURIComponent(this.config.accessToken)}&skipUTF8Validation=true`;
-      console.log(token);
-      // const ws = new WebSocketImpl(token);
-
-      const ws = new WebSocket('wss://openspeech.bytedance.com/api/v1/tts/ws_binary');
-
-      ws.addEventListener('open', () => {
-        console.log('🔗 WebSocket连接成功');
-        // 发送认证信息
-        ws.send(JSON.stringify({ type: 'auth', token: 'Bearer;hLl8SJsrBPPdMZJUDA1Qt-YfUZQ67hNw' }));
-      });
-
-      await new Promise((resolve, reject) => {
-        ws.addEventListener('open', resolve);
-        ws.addEventListener('error', reject);
-      });
-
-      const request = {
-        app: {
-          appid: this.config.appid,
-          token: this.config.accessToken,
-          cluster: 'volcano_tts',
-        },
-        user: {
-          uid: uuid.v4(),
-        },
-        audio: {
-          voice_type: this.config.voice,
-          encoding: 'mp3',
-        },
-        request: {
-          reqid: uuid.v4(),
-          text: text,
-          operation: 'submit',
-          extra_param: JSON.stringify({
-            disable_markdown_filter: false,
-          }),
-          with_timestamp: '1',
-        },
-      };
-
-      await TTSProtocolHandler.sendFullRequest(ws, new TextEncoder().encode(JSON.stringify(request)));
-
-      const audioChunks: Uint8Array[] = [];
-
-      while (true) {
-        const message = await TTSProtocolHandler.receiveMessage(ws, 30000);
-        console.log(`${message.toString()}`);
-
-        switch (message.type) {
-          case MsgType.AudioOnlyServer:
-            audioChunks.push(message.payload);
-            break;
-          default:
-            throw new Error(`${message.toString()}`);
-        }
-
-        if (message.type === MsgType.AudioOnlyServer && message.sequence !== undefined && message.sequence < 0) {
-          break;
-        }
-      }
-
-      if (audioChunks.length === 0) {
-        throw new Error('未收到音频数据');
-      }
-
-      const audioData = TTSProtocolHandler.combineAudioChunks(audioChunks);
-      const audioBlob = new Blob([audioData], { type: 'audio/mpeg' });
-      const audioUrl = URL.createObjectURL(audioBlob);
-
-      this.audioCache.set(cacheKey, audioUrl);
-
-      console.log('✅ WebSocket TTS音频生成成功');
-
-      return {
-        audioUrl,
-        format: 'mp3',
-      };
-    } catch (error) {
-      console.error('❌ WebSocket TTS生成失败:', error);
-      throw new Error(
-        error instanceof Error ? error.message : 'WebSocket TTS生成失败'
-      );
-    }
+    // 走本地代理的 HTTP 接口，避免 CORS，并由代理注入 Authorization 头
+    return this.generateAudioViaHttp(text);
   }
 
   async generateAudioViaHttp(text: string): Promise<AudioResponse> {
-    const url = 'https://openspeech.bytedance.com/api/v1/tts';
+    const url = '/tts';
     const reqid = this.generateUUID();
     const requestBody = {
       app: {
@@ -143,7 +51,7 @@ export class WebSocketTTSService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer;${this.config.accessToken}`,
+          'x-tts-token': this.config.accessToken,
         },
         body: JSON.stringify(requestBody),
       });
@@ -220,5 +128,23 @@ export class WebSocketTTSService {
       this.releaseAudioUrl(audioUrl);
     });
     this.audioCache.clear();
+  }
+
+  private buildWebSocketUrl(): string {
+    const tokenParam = `token=${encodeURIComponent(this.config.accessToken)}`;
+    // 如果配置为相对路径（推荐：'/ttsws'），拼接当前站点的 ws(s) 基址
+    if (this.config.endpoint.startsWith('/')) {
+      const base = window.location.origin.replace(/^http/, 'ws');
+      const sep = this.config.endpoint.includes('?') ? '&' : '?';
+      return `${base}${this.config.endpoint}${sep}${tokenParam}`;
+    }
+    // 如果直接指向火山引擎域名，走本地代理 '/ttsws'
+    if (this.config.endpoint.includes('openspeech.bytedance.com')) {
+      const base = window.location.origin.replace(/^http/, 'ws');
+      return `${base}/ttsws?${tokenParam}`;
+    }
+    // 其他情况：直接在原 endpoint 上追加 token（仅当你的服务端支持从 query 读取 token 并加到 Header）
+    const sep = this.config.endpoint.includes('?') ? '&' : '?';
+    return `${this.config.endpoint}${sep}${tokenParam}`;
   }
 }

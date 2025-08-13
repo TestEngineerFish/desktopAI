@@ -11,7 +11,7 @@ const DEFAULT_CONFIG: AppConfig = {
   },
   audioAI: {
     accessToken: 'hLl8SJsrBPPdMZJUDA1Qt-YfUZQ67hNw',
-    endpoint: 'wss://openspeech.bytedance.com/api/v1/tts/ws_binary',
+    endpoint: '/ttsws',
     voice: 'zh_female_meilinvyou_emo_v2_mars_bigtts',
     appid: '4503124827',
   },
