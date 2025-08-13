@@ -46,8 +46,7 @@ export class WebSocketTTSService {
       audio: {
         voice_type: this.config.voice,
         encoding: 'mp3',
-        speed_ratio: 1.0,
-        emotion: emotion,
+        speed_ratio: 1.2,
       },
       request: {
         reqid: reqid,
