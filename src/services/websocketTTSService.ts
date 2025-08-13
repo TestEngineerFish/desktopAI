@@ -25,6 +25,15 @@ export class WebSocketTTSService {
   async generateAudioViaHttp(text: string): Promise<AudioResponse> {
     const url = '/tts';
     const reqid = this.generateUUID();
+    /// 提取text中括号的内容，作为下面audio下的emotion字段值
+    var emotion = text.match(/（([^)]+)）/)?.[1];
+    if (!emotion) {
+      emotion = text.match(/\(([^)]+)\)/)?.[1];
+    }
+
+    console.log('情绪', emotion);
+    /// 移除text中括号及其中的内容
+    const audioText = text.replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim();
     const requestBody = {
       app: {
         appid: this.config.appid,
@@ -38,10 +47,11 @@ export class WebSocketTTSService {
         voice_type: this.config.voice,
         encoding: 'mp3',
         speed_ratio: 1.0,
+        emotion: emotion,
       },
       request: {
         reqid: reqid,
-        text: text,
+        text: audioText,
         operation: 'query',
       },
     };

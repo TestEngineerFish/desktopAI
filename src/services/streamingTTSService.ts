@@ -77,6 +77,9 @@ export class StreamingTTSService {
   
   // 将句子加入队列并生成音频
   private async enqueueSentence(sentence: string): Promise<void> {
+    // 移除括号内的内容，如（开心地眨眨眼）有你和我聊天 -> 有你和我聊天
+    // const cleanText = sentence.replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim();
+    
     const segment: AudioSegment = {
       id: `segment-${++this.segmentCounter}`,
       text: sentence,
@@ -97,7 +100,7 @@ export class StreamingTTSService {
   private async generateAudioForSegment(segment: AudioSegment): Promise<void> {
     try {
       console.log(`🔄 开始生成音频: "${segment.text}" (WebSocket)`);
-      
+
       // 使用WebSocket生成音频
       const audioResponse = await this.websocketService.generateAudio(segment.text);
       
