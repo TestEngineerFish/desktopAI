@@ -127,3 +127,16 @@ export class AIService {
     }
   }
 }
+
+export async function askWeather(message: string, userId: string = '1') {
+  try {
+    console.log('askWeather', message);
+    const res = await axios.post(`/api/weather`, { message, userId }, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+    return res.data;
+  } catch (e) {
+    console.error('askWeather error', e);
+    throw e;
+  }
+}

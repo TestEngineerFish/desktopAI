@@ -66,21 +66,23 @@ export const useAudioAnalyzer = (audioElement: HTMLAudioElement | null) => {
       const analyze = () => {
         if (!isAnalyzingRef.current || !analyzer || !dataArray) return;
         
-        analyzer.getByteFrequencyData(dataArray);
+        // Ensure the typed array matches the expected signature of getByteFrequencyData
+        const frequencyDataView = new Uint8Array((dataArray as unknown as { buffer: ArrayBuffer }).buffer);
+        analyzer.getByteFrequencyData(frequencyDataView);
         
         // 计算音量（平均值）
-        const volume = dataArray.reduce((sum, value) => sum + value, 0) / dataArray.length / 255;
+        const volume = frequencyDataView.reduce((sum, value) => sum + value, 0) / frequencyDataView.length / 255;
         
         // 计算主要频率（最大值的索引）
         let maxIndex = 0;
         let maxValue = 0;
-        for (let i = 0; i < dataArray.length; i++) {
-          if (dataArray[i] > maxValue) {
-            maxValue = dataArray[i];
+        for (let i = 0; i < frequencyDataView.length; i++) {
+          if (frequencyDataView[i] > maxValue) {
+            maxValue = frequencyDataView[i];
             maxIndex = i;
           }
         }
-        const frequency = (maxIndex / dataArray.length) * (context.sampleRate / 2);
+        const frequency = (maxIndex / frequencyDataView.length) * (context.sampleRate / 2);
         
         setAudioData(prev => ({
           ...prev,

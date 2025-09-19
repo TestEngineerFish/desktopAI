@@ -30,6 +30,28 @@
 npm install
 ```
 
+### 启动后端（服务端 LangChain）
+
+1. 安装服务端依赖：
+
+```bash
+npm i express cors dotenv @langchain/core @langchain/langgraph @langchain/langgraph-checkpoint
+```
+
+2. 配置环境变量（Anthropic 例子）：
+
+```bash
+export ANTHROPIC_API_KEY=你的Key
+```
+
+3. 启动服务端：
+
+```bash
+npm run server
+```
+
+默认监听 `http://localhost:4000`，并提供 `POST /api/weather` 接口。
+
 ### 启动开发服务器
 
 ```bash
@@ -62,6 +84,28 @@ npm start
 ### 开始对话
 
 配置完成后，在底部输入框输入消息即可开始与AI对话。AI的回复会自动生成对应的音频并播放。
+
+此外，示例中已经将天气查询代理下沉到后端。前端通过代理调用后端接口：
+
+```ts
+// src/services/aiService.ts 已提供封装
+import { askWeather } from './services/aiService';
+
+async function demo() {
+  const res = await askWeather('what is the weather outside?', '1');
+  console.log(res);
+}
+```
+
+也可直接 curl：
+
+```bash
+curl -X POST http://localhost:3000/api/weather \
+  -H "Content-Type: application/json" \
+  -d '{"message":"what is the weather outside?","userId":"1"}'
+```
+
+说明：开发态下通过 `src/setupProxy.js` 反向代理到 `http://localhost:4000`，因此前端同源直接请求 `/api/weather` 即可。
 
 ## 支持的AI服务
 

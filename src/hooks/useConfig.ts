@@ -3,9 +3,9 @@ import { AppConfig } from '../types';
 
 const DEFAULT_CONFIG: AppConfig = {
   textAI: {
-    key: 'sk-70e5678c549e488a8c49b025992c668e',
-    baseUrl: 'https://api.deepseek.com/chat/completions',
-    model: 'deepseek-chat',
+    key: 'sk-7ebdddac3728404992324de6984da679',
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+    model: 'qwen-plus',
     temperature: 0.7,
     maxTokens: 2000,
   },

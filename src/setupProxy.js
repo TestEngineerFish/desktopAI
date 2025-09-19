@@ -48,6 +48,16 @@ module.exports = function(app) {
       },
     })
   );
+
+  // Backend API proxy (local server)
+  app.use(
+    '/api',
+    createProxyMiddleware({
+      target: 'http://localhost:4000',
+      changeOrigin: true,
+      secure: false,
+    })
+  );
 };
 
 
