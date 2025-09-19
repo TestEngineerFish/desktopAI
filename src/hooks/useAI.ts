@@ -1,5 +1,4 @@
 import { useState, useCallback, useRef } from 'react';
-import { AIService } from '../services/aiService';
 import { StreamingTTSService } from '../services/streamingTTSService';
 import { Message, AppConfig } from '../types';
 
@@ -13,12 +12,11 @@ export const useAI = (
   const [error, setError] = useState<string | null>(null);
   const [isStreamingTTS, setIsStreamingTTS] = useState(false);
   
-  const aiServiceRef = useRef(new AIService(config.textAI));
   const streamingTTSRef = useRef(new StreamingTTSService(config.audioAI));
 
   // 更新服务配置
   const updateServices = useCallback((newConfig: AppConfig) => {
-    aiServiceRef.current.updateConfig(newConfig.textAI);
+    // 文本LLM改为走server端，不再更新本地AIService
     streamingTTSRef.current.updateConfig(newConfig.audioAI);
     
     // 设置音频回调
@@ -58,7 +56,7 @@ export const useAI = (
     ));
   }, []);
 
-  // 发送消息（使用流式TTS）
+  // 发送消息（文本通过server端，音频保持流式TTS分句播放）
   const sendMessage = useCallback(async (content: string) => {
     if (!content.trim() || isLoading) return;
 
@@ -76,67 +74,62 @@ export const useAI = (
     // 添加用户消息到状态
     setMessages(prev => [...prev, userMessage]);
 
-    // 构建要发送的消息列表（包含完整的上下文）
-    const messagesToSend: Message[] = [];
-    
-    // 添加系统消息（如果存在）
-    if (config.systemPrompt) {
-      messagesToSend.push({
-        id: 'system',
-        role: 'system',
-        content: config.systemPrompt,
-        timestamp: Date.now(),
-      });
-    }
-    
-    // 添加所有历史消息和当前用户消息
-    messagesToSend.push(...messages, userMessage);
+    // 仅保留历史与当前用户消息在本地状态，服务端自行管理上下文
 
     try {
       // 停止之前的流式TTS播放
       streamingTTSRef.current.stopAndClear();
-      
+
       // 添加加载中的AI消息
       const aiMessage = addMessage({
         role: 'assistant',
         content: '',
         isLoading: true,
-        isStreaming: true,
+        isStreaming: false,
         isStreamingTTS: true,
       });
 
-      // 使用流式响应
-      let responseContent = '';
-      const streamGenerator = aiServiceRef.current.sendMessageStream(messagesToSend);
-      
-      console.log('🚀 开始流式AI响应和TTS播放');
-      
-      for await (const chunk of streamGenerator) {
-        responseContent += chunk;
-        
-        // 更新消息内容
-        updateMessage(aiMessage.id, {
-          content: responseContent,
-          isLoading: false,
-          isStreaming: true,
-        });
+      // 调用server端接口获取文本回复
+      const res = await fetch('/api/sendMessage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: content.trim(), userId: '1' }),
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const result = data?.data;
 
-        // 将文本块发送到流式TTS服务进行分片处理
-        streamingTTSRef.current.processStreamingText(chunk);
+      // 兼容不同返回结构，尽量抽取文本
+      let responseContent = '' as string;
+      if (typeof result === 'string') {
+        responseContent = result;
+      } else if (result?.output) {
+        responseContent = String(result.output);
+      } else if (result?.content) {
+        responseContent = String(result.content);
+      } else if (result?.response) {
+        responseContent = String(result.response);
+      } else if (data?.message) {
+        responseContent = String(data.message);
+      } else {
+        responseContent = JSON.stringify(result ?? data ?? '');
       }
 
-      // 完成AI响应
+      // 更新消息为完整文本
       updateMessage(aiMessage.id, {
         content: responseContent,
         isLoading: false,
         isStreaming: false,
-        isStreamingTTS: true, // 保持流式TTS状态，直到播放完成
+        isStreamingTTS: true,
       });
-      
-      // 处理最后的文本片段
+
+      // 将完整文本交给流式TTS做分句播放
+      streamingTTSRef.current.processStreamingText(responseContent);
       streamingTTSRef.current.finishStreaming();
-      
-      console.log('✅ AI响应完成，流式TTS继续播放');
+
+      console.log('✅ AI响应完成，开始语音播放');
 
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : '发送消息失败';
@@ -150,7 +143,7 @@ export const useAI = (
     } finally {
       setIsLoading(false);
     }
-  }, [config, messages, isLoading, addMessage, updateMessage]);
+  }, [isLoading, addMessage, updateMessage]);
 
   // 清除会话
   const clearMessages = useCallback(() => {

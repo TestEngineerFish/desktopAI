@@ -65,7 +65,7 @@ const agent = createAgent({
 // aliyunAgent.bindTools([getWeather, getUserLocation])
 
 
-app.post('/api/weather', async (req, res) => {
+app.post('/api/sendMessage', async (req, res) => {
   try {
     console.log('[weather] incoming body:', req.body);
     const { message } = req.body || {};

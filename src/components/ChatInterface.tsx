@@ -41,8 +41,7 @@ export const ChatInterface: React.FC = () => {
   }, [config, configLoading, updateServices]);
 
   // 检查配置是否完整
-  const isConfigValid = config.textAI.key && config.textAI.baseUrl && config.textAI.model && 
-                        config.audioAI.accessToken && config.audioAI.endpoint && config.audioAI.appid && config.audioAI.voice;
+  const isConfigValid = !!(config.audioAI.accessToken && config.audioAI.endpoint && config.audioAI.appid && config.audioAI.voice);
 
   const handleSaveConfig = (newConfig: typeof config) => {
     saveConfig(newConfig);

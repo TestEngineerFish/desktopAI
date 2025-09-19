@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import { askWeather } from '../services/aiService';
 
 interface MessageInputProps {
   onSendMessage: (message: string) => void;
@@ -17,25 +16,12 @@ export const MessageInput: React.FC<MessageInputProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      if (!message.trim() || isLoading || disabled) return;
-      const res = await askWeather(message.trim(), '1');
-      console.log('weather', res);
-      // onSendMessage(typeof res?.data === 'object' ? JSON.stringify(res.data) : String(res?.data ?? ''));
-      // setMessage('');
-      // if (textareaRef.current) textareaRef.current.style.height = 'auto';
-    } catch (err) {
-      console.error(err);
+    if (!message.trim() || isLoading || disabled) return;
+    onSendMessage(message.trim());
+    setMessage('');
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
     }
-
-    // if (message.trim() && !isLoading && !disabled) {
-    //   onSendMessage(message.trim());
-    //   setMessage('');
-    //   // 重置textarea高度
-    //   if (textareaRef.current) {
-    //     textareaRef.current.style.height = 'auto';
-    //   }
-    // }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {

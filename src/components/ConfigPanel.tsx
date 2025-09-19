@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useForm } from 'react-hook-form';
 import { AppConfig } from '../types';
 
@@ -18,8 +18,6 @@ export const ConfigPanel: React.FC<ConfigPanelProps> = ({
   const { register, handleSubmit, reset } = useForm<AppConfig>({
     defaultValues: config,
   });
-
-  const [activeTab, setActiveTab] = useState<'text' | 'audio' | 'system'>('text');
 
   React.useEffect(() => {
     reset(config);
@@ -46,91 +44,10 @@ export const ConfigPanel: React.FC<ConfigPanelProps> = ({
             </button>
           </div>
 
-          <div className="mb-6">
-            <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
-              {[
-                { key: 'text', label: '文本AI' },
-                { key: 'audio', label: '音频AI' },
-                { key: 'system', label: '系统提示' },
-              ].map(({ key, label }) => (
-                <button
-                  key={key}
-                  onClick={() => setActiveTab(key as any)}
-                  className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
-                    activeTab === key
-                      ? 'bg-white text-blue-600 shadow-sm'
-                      : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
+          
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            {activeTab === 'text' && (
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    API Key
-                  </label>
-                  <input
-                    {...register('textAI.key')}
-                    type="password"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="输入您的API Key"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Base URL
-                  </label>
-                  <input
-                    {...register('textAI.baseUrl')}
-                    type="url"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    模型
-                  </label>
-                  <input
-                    {...register('textAI.model')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      温度
-                    </label>
-                    <input
-                      {...register('textAI.temperature', { valueAsNumber: true })}
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      max="2"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      最大Token数
-                    </label>
-                    <input
-                      {...register('textAI.maxTokens', { valueAsNumber: true })}
-                      type="number"
-                      min="1"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'audio' && (
+            {
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -179,21 +96,7 @@ export const ConfigPanel: React.FC<ConfigPanelProps> = ({
                   </select>
                 </div>
               </div>
-            )}
-
-            {activeTab === 'system' && (
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  系统提示词
-                </label>
-                <textarea
-                  {...register('systemPrompt')}
-                  rows={8}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="输入系统提示词..."
-                />
-              </div>
-            )}
+            }
 
             <div className="flex justify-end space-x-3 pt-4">
               <button

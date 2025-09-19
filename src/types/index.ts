@@ -1,11 +1,3 @@
-export interface AIConfig {
-  key: string;
-  baseUrl: string;
-  model: string;
-  temperature?: number;
-  maxTokens?: number;
-}
-
 export interface AudioConfig {
   accessToken: string;
   endpoint: string;
@@ -14,9 +6,7 @@ export interface AudioConfig {
 }
 
 export interface AppConfig {
-  textAI: AIConfig;
   audioAI: AudioConfig;
-  systemPrompt: string;
 }
 
 export interface Message {
