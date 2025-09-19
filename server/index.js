@@ -19,7 +19,7 @@ app.use(express.json());
 // Use environment variable for Aliyun key
 const aliyunKey = process.env.ALIYUN_API_KEY;
 if (!aliyunKey) {
-  console.warn('[server] 缺少 ALIYUN_API_KEY 环境变量，/api/weather 可能返回 401');
+  console.warn('[server] 缺少 ALIYUN_API_KEY 环境变量，/api/sendMessage 可能返回 401');
 }
 
 const systemPrompt = `You are an expert weather forecaster, who speaks in puns.
@@ -59,7 +59,6 @@ const agent = createAgent({
     prompt: systemPrompt,
     tools: [getWeather, getUserLocation],
     responseFormat,
-    checkpointer
 });
 
 // aliyunAgent.bindTools([getWeather, getUserLocation])
@@ -78,8 +77,10 @@ app.post('/api/sendMessage', async (req, res) => {
         { messages: [{ role: "user", content: input }] },
         config
     );
+    const value = result.structuredResponse["punny_response"];
+    console.log('[agent value]', value);
     console.log('[agent result]', result);
-    return res.json({ ok: true, data: result });
+    return res.json({ ok: true, data: value });
   } catch (err) {
     console.error('weather error', err && err.stack ? err.stack : err);
     return res.status(500).json({ ok: false, error: err && err.message ? err.message : 'unknown error' });

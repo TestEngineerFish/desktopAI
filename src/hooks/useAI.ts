@@ -100,6 +100,7 @@ export const useAI = (
       }
       const data = await res.json();
       const result = data?.data;
+      // return;
 
       // 兼容不同返回结构，尽量抽取文本
       let responseContent = '' as string;
